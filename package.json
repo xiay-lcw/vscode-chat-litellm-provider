@@ -1,0 +1,114 @@
+{
+  "name": "litellm-provider",
+  "displayName": "LiteLLM Reasoning Provider for Copilot Chat",
+  "description": "Registers LiteLLM-exposed models in Copilot Chat picker with native Responses API and reasoning controls",
+  "version": "0.1.23",
+  "publisher": "agentic",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Machine Learning",
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onLanguageModelChatProvider:litellm"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "litellm-provider.manageModels",
+        "title": "Manage LiteLLM Models",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.reloadModels",
+        "title": "Reload LiteLLM Models",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.testConnection",
+        "title": "Test LiteLLM Connection",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.diagnoseNetwork",
+        "title": "Diagnose Network Connectivity",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.diagnoseModels",
+        "title": "Diagnose LiteLLM Models",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.refreshProvider",
+        "title": "Refresh LiteLLM Provider",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.resetConfiguration",
+        "title": "Reset LiteLLM Configuration",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.enablePatch",
+        "title": "Enable Proposed API Patch",
+        "category": "LiteLLM Provider"
+      },
+      {
+        "command": "litellm-provider.disablePatch",
+        "title": "Disable Proposed API Patch",
+        "category": "LiteLLM Provider"
+      }
+    ],
+    "languageModelChatProviders": [
+      {
+        "vendor": "litellm",
+        "displayName": "LiteLLM",
+        "managementCommand": "litellm-provider.manageModels"
+      }
+    ],
+    "configuration": {
+      "title": "LiteLLM Provider",
+      "properties": {
+        "litellm-provider.serverEndpoint": {
+          "type": "string",
+          "default": "",
+          "description": "LiteLLM proxy server endpoint (e.g. https://litellm.example.com, wsl://localhost:4000, wsl+unix:///run/litellm/litellm.sock)"
+        },
+        "litellm-provider.serverApiKeySecretId": {
+          "type": "string",
+          "default": "",
+          "description": "VS Code secret key ID that stores the LiteLLM API key"
+        },
+        "litellm-provider.schemaVersion": {
+          "type": "number",
+          "default": 2,
+          "description": "Internal schema version for migration tracking"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "package": "npm run compile -- --minify",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.100.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^2.8.0"
+  }
+}
