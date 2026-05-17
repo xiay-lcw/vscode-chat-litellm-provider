@@ -2,3 +2,4 @@ node_modules/
 *.vsix
 .scratch/
 dist/extension.js.map
+.vscode/
