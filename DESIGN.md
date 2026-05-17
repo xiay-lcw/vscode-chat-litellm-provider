@@ -1,8 +1,8 @@
 # LiteLLM Provider — Architecture & Design
 
-> **Version:** 2.1  
-> **Last Updated:** April 29, 2026  
-> **Repository:** `agentic/vscode-extensions/litellm-provider`
+> **Version:** 2.2  
+> **Last Updated:** May 16, 2026  
+> **Repository:** `vscode-chat-litellm-provider`
 
 ---
 
@@ -17,6 +17,7 @@ The **LiteLLM Provider** is a VS Code: extension that registers LiteLLM-exposed 
 3. **Zero Hard-Coding** — Token limits and capabilities come from LiteLLM's `/model/info` endpoint; heuristics only fill gaps.
 4. **Secure by Default** — API keys in VS Code: secret storage, HTTPS enforced, keys redacted from logs.
 5. **Auto-Refresh** — Model store changes trigger provider re-registration so the picker updates without window reload.
+6. **Transport-Agnostic** — Supports HTTP/HTTPS (direct fetch) and WSL stdio bridge (IPC via `wsl -e`) depending on endpoint scheme.
 
 ---
 
@@ -39,9 +40,11 @@ The **LiteLLM Provider** is a VS Code: extension that registers LiteLLM-exposed 
              │                 │                        │
         ┌────▼─────────────────▼────────────────────────▼────┐
         │              Responses Client (HTTP + SSE)         │
+        │              or WSL Stdio Bridge (IPC)               │
         └─────────────────────┬──────────────────────────────┘
                               │  HTTPS POST /v1/responses
-                              │  SSE stream
+                              │  SSE stream  — or —
+                              │  wsl -e node bridge-worker.js (stdin/stdout JSON-line)
                     ┌─────────▼──────────┐
                     │   LiteLLM Proxy    │
                     │  ┌──────┐ ┌──────┐ │
@@ -65,12 +68,14 @@ The **LiteLLM Provider** is a VS Code: extension that registers LiteLLM-exposed 
 |---|---|---|
 | **Extension Bootstrap** | `src/extension.ts` | Activation sequence, dependency wiring, command registration, provider lifecycle management |
 | **Provider** | `src/provider.ts` | `LanguageModelChatProvider` implementation — model discovery, request building, streaming response emission, token counting |
-| **Responses Client** | `src/responsesClient.ts` | HTTP client for LiteLLM APIs — SSE stream parsing, API availability probes, model fetching |
-| **Model Store** | `src/modelStore.ts` | Persistence layer — server config in VS Code: settings, API keys in secret storage, model list in memory, change events |
+| **Responses Client** | `src/responsesClient.ts` | HTTP client for LiteLLM APIs — SSE stream parsing, API availability probes, model fetching; delegates to WSL bridge for `wsl://` endpoints |
+| **WSL Bridge** | `src/wslBridge.ts` | Manages a long-lived `wsl -e node` child process for IPC-based transport; JSON-line protocol over stdin/stdout with multiplexed request IDs |
+| **WSL Bridge Worker** | `src/wslBridgeWorker.js` | WSL-side relay — reads JSON-line requests from stdin, makes `http.request()` to Unix socket or TCP, streams responses back on stdout |
+| **Model Store** | `src/modelStore.ts` | Persistence layer — server config in VS Code: settings, API keys in secret storage, model list in memory, change events; auto-migrates API key on endpoint change |
 | **Model Resolver** | `src/modelResolver.ts` | Capability database — maps model IDs to known token limits, vision/tool/reasoning support; merges with LiteLLM metadata |
 | **Model Manager Panel** | `src/modelManagerPanel.ts` | Webview panel for server configuration, connection testing, model discovery trigger |
 | **Workbench Patcher** | `src/patcher.ts` | Patches `product.json` to enable `chatProvider` proposed API for third-party extensions |
-| **Utilities** | `src/utils.ts` | Shared helpers — API key redaction, HTTPS validation, fetch with timeout |
+| **Utilities** | `src/utils.ts` | Shared helpers — API key redaction, endpoint validation (HTTPS + WSL schemes), fetch with timeout, WSL endpoint parsing |
 
 ---
 
@@ -326,6 +331,16 @@ npm run package      # Minified build
 ---
 
 ## 15. Changelog
+
+### v2.2 (May 16, 2026)
+- WSL stdio bridge transport (`wsl+unix://` and `wsl://` endpoint schemes)
+- WslBridge class with JSON-line protocol, multiplexed request IDs, abort propagation, backpressure
+- Auto-migrate API key when endpoint changes in settings.json
+- Native `LanguageModelThinkingPart` for reasoning block rendering
+- Expand endpoint validation for private IPs, Docker-internal, `.local`, `.internal` hostnames
+- `diagnoseNetwork` command for connectivity debugging
+- Remove `nodeFetch`/`shellFetch` fallbacks (replaced by bridge)
+- 107 tests
 
 ### v2.1 (April 29, 2026)
 - Auto re-register provider on model store changes (no window reload needed)
